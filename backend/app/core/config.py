@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     internal_api_key: str = Field(default="dev-internal", alias="INTERNAL_API_KEY")
     cors_origins: str = Field(default="http://localhost:5173", alias="CORS_ORIGINS")
     telemetry_ttl_days: int = Field(default=30, alias="TELEMETRY_TTL_DAYS")
+    # AI triage agent (Amazon Nova Pro on Bedrock). Off by default: it calls a paid model.
+    triage_enabled: bool = Field(default=False, alias="TRIAGE_ENABLED")
+    triage_model: str = Field(default="us.amazon.nova-pro-v1:0", alias="TRIAGE_MODEL")
+    triage_region: str | None = Field(default=None, alias="TRIAGE_REGION")
 
     @property
     def refresh_cookie_secure(self) -> bool:

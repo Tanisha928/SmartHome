@@ -12,10 +12,12 @@ def test_ensure_indexes_creates_expected(monkeypatch: Any) -> None:
     logs = MagicMock()
     telem = MagicMock()
     telem.list_indexes.return_value = []
-    db = {"inference_logs": logs, "sensor_telemetry": telem}
+    triage = MagicMock()
+    db = {"inference_logs": logs, "sensor_telemetry": telem, "alert_triage": triage}
 
     monkeypatch.setattr(mongo_client, "get_db", lambda: db)
     mongo_client.ensure_indexes()
 
     assert logs.create_index.call_count >= 3
     assert telem.create_index.call_count >= 2
+    triage.create_index.assert_called_once()

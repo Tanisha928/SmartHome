@@ -64,7 +64,8 @@ cat > /tmp/$NAME-policy.json <<POLICY
  {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation","s3:GetLifecycleConfiguration","s3:PutLifecycleConfiguration"],"Resource":"arn:aws:s3:::$BUCKET"},
  {"Effect":"Allow","Action":["sqs:SendMessage","sqs:ReceiveMessage","sqs:DeleteMessage","sqs:ChangeMessageVisibility","sqs:GetQueueAttributes","sqs:GetQueueUrl"],"Resource":["$QUEUE_ARN","$DLQ_ARN"]},
  {"Effect":"Allow","Action":["sns:CreateTopic","sns:Subscribe","sns:ListSubscriptionsByTopic"],"Resource":"arn:aws:sns:$REGION:$ACCOUNT:house-*"},
- {"Effect":"Allow","Action":["sns:Publish"],"Resource":"*"}
+ {"Effect":"Allow","Action":["sns:Publish"],"Resource":"*"},
+ {"Effect":"Allow","Action":["bedrock:InvokeModel"],"Resource":["arn:aws:bedrock:*::foundation-model/amazon.nova-*","arn:aws:bedrock:*:$ACCOUNT:inference-profile/us.amazon.nova-*"]}
 ]}
 POLICY
 aws iam put-role-policy --role-name "$ROLE" --policy-name app --policy-document "file:///tmp/$NAME-policy.json"
