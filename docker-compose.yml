@@ -82,6 +82,8 @@ services:
       - .env.example
     environment:
       CLASSIFIER: model
+      MODEL_NAME: accident-audio-crnn
+      MODEL_VERSION: supplied-accident-model
       DATABASE_URL: postgresql+psycopg://smart:smart@postgres:5432/smarthome
       MONGO_URL: mongodb://mongo:27017
       AWS_ENDPOINT_URL: http://localstack:4566

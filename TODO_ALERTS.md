@@ -68,4 +68,4 @@ are committed.
 ## Deferred model work
 
 - [x] Add configurable supplied-model adapter through `ModelClassifier` — `9dc7619`
-- [ ] Connect the actual supplied ML model entrypoint — no model artifact or package is present in this repository
+- [x] Connect the supplied glass-break model (`accident_model.pth`) through `AccidentAudioModel`; verified with a live S3 → SQS → worker → alert flow and Mongo inference log.

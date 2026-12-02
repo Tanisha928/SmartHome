@@ -13,7 +13,9 @@ video, screenshots, and presentation are intentionally excluded.
 - [x] Enable `CLASSIFIER=model` for the Compose model worker.
 - [x] Verify the supplied checkpoint through the model worker and alert policy
       with a queued message and sample WAV (`alert_created`, one alert, message deleted).
-- [ ] Verify the complete live SQS/S3/PostgreSQL queue-to-alert flow in Docker.
+- [x] Verify the complete live S3/SQS/real-model/PostgreSQL/Mongo flow in Docker:
+      event `4` produced glass-break alert `3`; the inference log records
+      `accident-audio-crnn` and `alert_created`.
 - [x] Preserve the model's traffic and car-crash labels so these classes cannot
       masquerade as animal alerts.
 
@@ -40,12 +42,17 @@ video, screenshots, and presentation are intentionally excluded.
       and `terraform validate` all passed).
 - [x] Resolve any Terraform validation issues found.
 
-## Current blockers
+## Model correction
 
 - The earlier claim that the supplied glass-break model was missing was wrong.
   `accident_model.pth` is tracked and works with the existing three-class adapter.
-  The local worker/policy integration test passes. Live Docker service verification
-  remains pending because the Docker daemon is unavailable locally.
+  The local worker/policy test and live Docker integration check both pass.
+
+## Live integration fixes
+
+- [x] Keep shell scripts LF on Windows so LocalStack initializes its bucket and queues.
+- [x] Record the actual model name and version in worker inference logs.
+- [x] Add a repeatable live integration check under `backend/scripts`.
 
 ## Status
 
