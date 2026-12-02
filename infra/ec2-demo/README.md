@@ -15,8 +15,8 @@ Edge agent ── /api/ingest ────────────────�
 
 | | |
 |---|---|
-| Instance | t3.medium (4 GB) + 40 GB gp3, Ubuntu 24.04, default VPC |
-| Cost | about $1/day (instance + disk); S3/SQS/SNS stay within the always-free allowances at demo volume |
+| Instance | c7i-flex.large (2 vCPU, 4 GB, Free plan eligible) + 40 GB gp3, Ubuntu 24.04, default VPC |
+| Cost | about $2/day (instance + disk), paid from Free Tier credits; S3/SQS/SNS stay within the always-free allowances at demo volume |
 | Access | port 80 only; no SSH (shell via SSM Session Manager) |
 | AWS credentials | instance role scoped to the bucket, the two queues and `house-*` topics; no keys on the box |
 | Passwords | seeded accounts get random passwords at deploy time (the seed script's defaults are public) |

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploy the demo to ONE EC2 instance with real S3, SQS and SNS (about $1/day: t3.medium + 40 GB).
+# Deploy the demo to ONE EC2 instance with real S3, SQS and SNS (about $2/day: c7i-flex.large + 40 GB,
+# paid from Free Tier credits; c7i-flex.large is one of the Free plan's eligible instance types).
 #   infra/ec2-demo/deploy.sh                  # deploy branch sakshat/e2e-fixes
 #   REPO_REF=main infra/ec2-demo/deploy.sh    # deploy main (after the PR is merged)
 #   ALERT_EMAIL=you@example.com ...           # also create a $20/month budget alert
@@ -10,7 +11,7 @@ cd "$(dirname "$0")"
 REGION="${AWS_REGION:-us-west-2}"
 REPO_URL="${REPO_URL:-https://github.com/Tanisha928/SmartHome.git}"
 REPO_REF="${REPO_REF:-sakshat/e2e-fixes}"
-INSTANCE_TYPE="${INSTANCE_TYPE:-t3.medium}"
+INSTANCE_TYPE="${INSTANCE_TYPE:-c7i-flex.large}"  # 2 vCPU, 4 GB; Free plan eligible
 NAME=smarthome-demo
 STATE=.state
 export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
