@@ -10,7 +10,7 @@ export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
 REF="${REPO_REF:-sakshat/e2e-fixes}"
 
 read -r -d '' SCRIPT <<SH || true
-set -euxo pipefail
+set -eux  # SSM runs this with /bin/sh (dash): no pipefail
 cd /opt/smarthome
 git fetch --depth 1 origin $REF
 git reset --hard FETCH_HEAD
