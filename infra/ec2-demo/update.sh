@@ -24,6 +24,10 @@ docker builder prune -af
 docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml build backend
 docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml up -d
 docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml exec -T backend alembic upgrade head
+# nginx caches the backend's container IP; the rebuilt backend has a new one (502 otherwise).
+docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml restart web
+for _ in \$(seq 1 30); do curl -sf http://localhost/healthz >/dev/null && break; sleep 2; done
+curl -sf http://localhost/healthz
 git log --oneline -1
 SH
 
