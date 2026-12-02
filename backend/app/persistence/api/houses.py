@@ -8,10 +8,11 @@ from typing import Any
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.core.deps import Claims, get_db, require_role, require_user
+from app.core.emails import ContactEmail
 from app.core.logging import get_logger
 from app.core.security import hash_password
 from app.persistence.repositories.house_repo import HouseRepository
@@ -30,7 +31,7 @@ class HouseCreate(BaseModel):
     latitude: float | None = None
     longitude: float | None = None
     timezone: str = Field(default="America/Los_Angeles")
-    owner_email: EmailStr | None = None
+    owner_email: ContactEmail | None = None
 
 
 def _sns_client():  # type: ignore[no-untyped-def]
@@ -92,7 +93,7 @@ def _serialize_house(
 def create_house(
     body: HouseCreate,
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     houses = HouseRepository(db)
     users = UserRepository(db)
@@ -134,7 +135,7 @@ def list_houses(
     page: int = 1,
     page_size: int = 25,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     result = HouseRepository(db).list(claims, page=page, page_size=page_size)
     return {
@@ -149,7 +150,7 @@ def list_houses(
 def get_house(
     house_id: int,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     repo = HouseRepository(db)
     house = repo.get(house_id, claims)

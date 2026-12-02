@@ -221,3 +221,8 @@ tbody tr:hover, .history-table tbody tr:hover { background: #f8faf6; }
   .history-table { display: block; overflow-x: auto; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.house-selector { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted, #5b6472); }
+.house-selector select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
+.clip-player { width: 100%; margin-top: 6px; }
+.owner-history-row { cursor: pointer; }
+.owner-history-row:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }

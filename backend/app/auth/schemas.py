@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
+
+from app.core.emails import ContactEmail
 
 
 class SignupRequest(BaseModel):
-    email: EmailStr
+    email: ContactEmail
     password: str = Field(min_length=10)
     full_name: str
     phone: str | None = None
@@ -40,7 +42,7 @@ class UserProfile(BaseModel):
 class UpdateProfileRequest(BaseModel):
     full_name: str | None = None
     phone: str | None = None
-    email: EmailStr | None = None
+    email: ContactEmail | None = None
 
 
 class SavedViewsPayload(BaseModel):

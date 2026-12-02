@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     aws_access_key_id: str = Field(default="test", alias="AWS_ACCESS_KEY_ID")
     aws_secret_access_key: str = Field(default="test", alias="AWS_SECRET_ACCESS_KEY")
     s3_bucket: str = Field(default="smarthome-clips", alias="S3_BUCKET")
+    # Host the browser uses for signed clip URLs. Set locally to http://localhost:4566 because
+    # the containers reach LocalStack as http://localstack:4566, which a browser cannot resolve.
+    s3_public_endpoint_url: str | None = Field(default=None, alias="S3_PUBLIC_ENDPOINT_URL")
     s3_backup_prefix: str = Field(default="backups/mongo", alias="S3_BACKUP_PREFIX")
     rds_instance_identifier: str | None = Field(default=None, alias="RDS_INSTANCE_IDENTIFIER")
     mongo_dump_enabled: bool = Field(default=True, alias="MONGO_DUMP_ENABLED")

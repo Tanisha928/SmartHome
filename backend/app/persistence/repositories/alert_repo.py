@@ -14,6 +14,12 @@ from app.persistence.pg.models import Alert, AlertStateHistory, Event
 from app.persistence.repositories.base import BaseRepository
 
 
+def _iso_z(value: datetime) -> str:
+    """ISO-8601 UTC with a single `Z` suffix (aware values would otherwise get `+00:00Z`)."""
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
 def _page(page: int, page_size: int) -> tuple[int, int]:
     page = max(1, page)
     page_size = min(max(1, page_size), 100)
@@ -86,7 +92,7 @@ class AlertRepository(BaseRepository):
                 details={
                     "current_state": alert.state,
                     "last_actor": last.actor_user_id if last else None,
-                    "changed_at": (last.changed_at.isoformat() + "Z")
+                    "changed_at": _iso_z(last.changed_at)
                     if last and last.changed_at
                     else None,
                 },
@@ -171,7 +177,13 @@ class AlertRepository(BaseRepository):
                 select(AlertNotification).where(AlertNotification.alert_id == alert_id)
             ).all()
         )
-        return {"alert": alert, "history": history, "deliveries": deliveries}
+        clip_key = self.db.scalar(select(Event.s3_key).where(Event.event_id == alert.event_id))
+        return {
+            "alert": alert,
+            "history": history,
+            "deliveries": deliveries,
+            "clip_key": clip_key,
+        }
 
     def get_detail(self, alert_id: int, claims: Claims) -> Alert:
         stmt = select(Alert).where(Alert.alert_id == alert_id)

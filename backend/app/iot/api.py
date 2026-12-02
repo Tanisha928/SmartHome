@@ -78,7 +78,9 @@ class CommandAck(BaseModel):
 
 @router.post("/api/rooms", status_code=201)
 def create_room(
-    body: RoomCreate, claims: Claims = Depends(require_user), db: Any = Depends(get_db)
+    body: RoomCreate,
+    claims: Claims = Depends(require_user),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return RoomService(db).create(
         claims, house_id=body.house_id, room_type=body.room_type, label=body.label
@@ -89,7 +91,7 @@ def create_room(
 def list_rooms(
     house_id: int | None = None,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     items = RoomService(db).list(claims, house_id)
     return {"items": items, "total": len(items)}
@@ -100,7 +102,7 @@ def patch_room(
     room_id: int,
     body: RoomPatch,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return RoomService(db).update(claims, room_id, label=body.label, room_type=body.room_type)
 
@@ -110,7 +112,9 @@ def patch_room(
 
 @router.post("/api/devices", status_code=201)
 def create_device(
-    body: DeviceCreate, claims: Claims = Depends(require_user), db: Any = Depends(get_db)
+    body: DeviceCreate,
+    claims: Claims = Depends(require_user),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).register(
         claims,
@@ -130,7 +134,7 @@ def list_devices(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     filters = {
         "house_id": house_id,
@@ -143,7 +147,9 @@ def list_devices(
 
 @router.get("/api/devices/{device_id}")
 def get_device(
-    device_id: int, claims: Claims = Depends(require_user), db: Any = Depends(get_db)
+    device_id: int,
+    claims: Claims = Depends(require_user),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).get(claims, device_id)
 
@@ -153,14 +159,16 @@ def patch_device(
     device_id: int,
     body: DevicePatch,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).update(claims, device_id, body.model_dump(exclude_unset=True))
 
 
 @router.delete("/api/devices/{device_id}", status_code=204)
 def delete_device(
-    device_id: int, claims: Claims = Depends(require_user), db: Any = Depends(get_db)
+    device_id: int,
+    claims: Claims = Depends(require_user),
+    db: Any = Depends(get_db, scope="function"),
 ) -> Response:
     DeviceService(db).remove(claims, device_id)
     return Response(status_code=204)
@@ -170,7 +178,7 @@ def delete_device(
 def rotate_key(
     device_id: int,
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).rotate_key(claims, device_id)
 
@@ -180,7 +188,7 @@ def issue_command(
     device_id: int,
     body: CommandCreate,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).issue_command(claims, device_id, body.command)
 
@@ -189,7 +197,10 @@ def issue_command(
 
 
 @router.post("/api/auth/device-token")
-def device_token(body: DeviceTokenRequest, db: Any = Depends(get_db)) -> dict[str, Any]:
+def device_token(
+    body: DeviceTokenRequest,
+    db: Any = Depends(get_db, scope="function"),
+) -> dict[str, Any]:
     return DeviceAuthService(db).issue_token(body.device_id, body.api_key)
 
 
@@ -199,7 +210,7 @@ def heartbeat(
     body: HeartbeatBody,
     request: Request,
     claims: Claims = Depends(require_device),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return HeartbeatService(db).handle(
         claims,
@@ -217,7 +228,7 @@ def command_ack(
     device_id: int,
     body: CommandAck,
     claims: Claims = Depends(require_device),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return HeartbeatService(db).ack(claims, device_id, body.command_id, body.result)
 
@@ -229,7 +240,7 @@ def command_ack(
 def disable_house(
     house_id: int,
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).set_house_status(claims, house_id, "disabled")
 
@@ -238,6 +249,6 @@ def disable_house(
 def enable_house(
     house_id: int,
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return DeviceService(db).set_house_status(claims, house_id, "active")

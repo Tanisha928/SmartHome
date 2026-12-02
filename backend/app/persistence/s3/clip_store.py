@@ -16,15 +16,16 @@ from app.core.logging import get_logger
 log = get_logger(__name__)
 
 
-def _s3_client() -> BaseClient:
+def _s3_client(endpoint_url: str | None = None) -> BaseClient:
     settings = get_settings()
     kwargs: dict[str, Any] = {
         "region_name": settings.aws_region,
         "aws_access_key_id": settings.aws_access_key_id,
         "aws_secret_access_key": settings.aws_secret_access_key,
     }
-    if settings.aws_endpoint_url:
-        kwargs["endpoint_url"] = settings.aws_endpoint_url
+    endpoint = endpoint_url or settings.aws_endpoint_url
+    if endpoint:
+        kwargs["endpoint_url"] = endpoint
     return boto3.client("s3", **kwargs)
 
 
@@ -85,8 +86,11 @@ class ClipStore:
 
     def signed_url(self, key: str, ttl: int | None = None) -> str:
         ttl = ttl if ttl is not None else self._settings.signed_url_ttl_sec
+        # A presigned URL's signature covers the host, so sign with the browser-facing endpoint.
+        public = self._settings.s3_public_endpoint_url
+        client = _s3_client(public) if public else self._client
         try:
-            return self._client.generate_presigned_url(
+            return client.generate_presigned_url(
                 "get_object",
                 Params={"Bucket": self._settings.s3_bucket, "Key": key},
                 ExpiresIn=ttl,

@@ -25,6 +25,7 @@ from app.persistence.repositories.inference_log_repo import InferenceLogReposito
 from app.persistence.repositories.notification_repo import NotificationRepository
 from app.persistence.repositories.prefs_repo import PrefsRepository
 from app.persistence.repositories.threshold_repo import ThresholdRepository
+from app.persistence.s3.clip_store import ClipStore
 
 router = APIRouter(tags=["alerts"])
 
@@ -116,7 +117,18 @@ def _serialize_detail(bundle: dict[str, Any], *, owner_view: bool) -> dict[str, 
         }
         for row in bundle["deliveries"]
     ]
+    payload["clip_url"] = _clip_url(bundle.get("clip_key"))
     return payload
+
+
+def _clip_url(key: str | None) -> str | None:
+    """Short-lived signed URL for the alert's recording (PLAN 8.4); None if unavailable."""
+    if not key:
+        return None
+    try:
+        return ClipStore().signed_url(key)
+    except DependencyUnavailableError:
+        return None
 
 
 @router.get("/api/alerts")
@@ -135,7 +147,7 @@ def list_alerts(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     result = AlertRepository(db).list(
         {
@@ -168,7 +180,7 @@ def export_alerts(
     format: Literal["csv", "pdf"] = "csv",
     house_id: int | None = Query(default=None),
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> Response:
     if house_id is not None:
         _check_house_scope(claims, house_id)
@@ -228,7 +240,7 @@ def export_alerts(
 def alert_stats(
     house_id: int | None = Query(default=None),
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     if house_id is not None:
         _check_house_scope(claims, house_id)
@@ -242,7 +254,7 @@ def alert_stats(
 def false_alert_stats(
     house_id: int | None = Query(default=None),
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     if house_id is not None:
         _check_house_scope(claims, house_id)
@@ -256,7 +268,7 @@ def false_alert_stats(
 def get_notification_preferences(
     house_id: int,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     _check_house_scope(claims, house_id)
     rows = PrefsRepository(db).get_for_user_house(claims.user_id, house_id)
@@ -276,7 +288,7 @@ def update_notification_preferences(
     house_id: int,
     preferences: list[NotificationPreferenceUpdate],
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     _check_house_scope(claims, house_id)
     rows = PrefsRepository(db).upsert(
@@ -299,7 +311,7 @@ def update_notification_preferences(
 @router.get("/api/admin/thresholds")
 def get_thresholds(
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     if claims.role != "admin":
         raise ForbiddenError("Admin role required")
@@ -321,7 +333,7 @@ def get_thresholds(
 def update_threshold(
     body: ThresholdUpdate,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     if claims.role != "admin":
         raise ForbiddenError("Admin role required")
@@ -349,7 +361,7 @@ def update_threshold(
 def internal_inference_result(
     body: InferenceResult,
     x_internal_key: str | None = Header(default=None),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     settings = get_settings()
     if not settings.internal_api_enabled or x_internal_key != settings.internal_api_key:
@@ -370,7 +382,7 @@ def internal_inference_result(
 def get_alert(
     alert_id: int,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     bundle = AlertRepository(db).get_detail_bundle(alert_id, claims)
     return _serialize_detail(bundle, owner_view=_owner_view(claims))
@@ -381,7 +393,7 @@ def update_alert_state(
     alert_id: int,
     body: AlertStateUpdate,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     repository = AlertRepository(db)
     repository.get_detail(alert_id, claims)
@@ -401,7 +413,7 @@ def update_alert_state(
 def resend_alert_notifications(
     alert_id: int,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     if claims.role != "admin":
         from app.core.errors import ForbiddenError

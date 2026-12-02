@@ -25,7 +25,7 @@ async def ingest_event(
     duration_sec: float | None = Form(None),
     clip: UploadFile = File(...),
     claims: Claims = Depends(require_device),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> JSONResponse:
     if duration_sec is not None and duration_sec <= 0:
         from app.core.errors import AppError
@@ -52,7 +52,7 @@ async def ingest_event(
 def get_event(
     event_id: int,
     claims: Claims = Depends(get_claims),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     event = EventRepository(db).get(event_id)
     if event is None:

@@ -58,3 +58,24 @@ video, screenshots, and presentation are intentionally excluded.
 
 - Last reviewed commit: `b8f4646`
 - Checklist started: 2026-12-01
+
+## End-to-end run fixes (Dec 1, `sakshat/e2e-fixes`)
+
+Full live run: admin registers house/room/device → edge agent heartbeats online →
+glass-break clip → ingest → S3 → SQS → supplied model → alert in ~2 s → WebSocket push
+to admin and owner → acknowledge/resolve with notes → owner dismiss → capture
+disable/enable → 3 clips buffered through an API outage replayed exactly once.
+
+- [x] Commit the DB session before the response is sent (`Depends(get_db, scope="function")`).
+      FastAPI's default committed after the 201 went out, so a fast follow-up request
+      (house → room) hit a foreign-key error and commit failures were reported as success.
+- [x] Accept the seeded `*@smarthome.local` emails when linking a house owner and saving a
+      profile (`app/core/emails.py`); `EmailStr` rejected them as a reserved domain.
+- [x] Alert detail returns a signed `clip_url` (PLAN 8.4); added recording playback to the
+      admin panel (A5) and a new owner alert detail (H4) opened from owner history.
+      `S3_PUBLIC_ENDPOINT_URL` signs local URLs for `localhost:4566`.
+- [x] Owner house selector for owners linked to more than one house (PLAN H1).
+- [x] `alertSocket` catch-up sent an empty `updated_since` (400), leaked a socket per retry,
+      and was not house-scoped.
+- [x] Timestamps no longer end in `+00:00Z` (state-conflict details, backup status).
+- Verification: backend 150 passed, edge 33 passed, frontend 40 passed, Playwright 18 passed.

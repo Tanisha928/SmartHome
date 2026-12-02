@@ -40,7 +40,7 @@ export type AlertDelivery = {
   sent_at: string | null;
 };
 
-export type AlertDetail = Alert & { history: AlertHistory[]; deliveries: AlertDelivery[] };
+export type AlertDetail = Alert & { history: AlertHistory[]; deliveries: AlertDelivery[]; clip_url?: string | null };
 export type AlertPage = { items: Alert[]; total: number; page: number; page_size: number };
 export type AlertFilters = {
   page?: number;
