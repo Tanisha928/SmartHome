@@ -11,8 +11,9 @@ video, screenshots, and presentation are intentionally excluded.
 - [x] Verify the real model against `edge/samples/glass_break.wav`: glass-break
       confidence 0.9997968 on this local run.
 - [x] Enable `CLASSIFIER=model` for the Compose model worker.
-- [ ] Verify the complete queue-to-alert flow with the supplied checkpoint.
-- [ ] Verify the real classifier through the model-worker and alert-policy path.
+- [x] Verify the supplied checkpoint through the model worker and alert policy
+      with a queued message and sample WAV (`alert_created`, one alert, message deleted).
+- [ ] Verify the complete live SQS/S3/PostgreSQL queue-to-alert flow in Docker.
 - [x] Preserve the model's traffic and car-crash labels so these classes cannot
       masquerade as animal alerts.
 
@@ -43,7 +44,8 @@ video, screenshots, and presentation are intentionally excluded.
 
 - The earlier claim that the supplied glass-break model was missing was wrong.
   `accident_model.pth` is tracked and works with the existing three-class adapter.
-  Full queue-to-alert verification remains pending; Docker is unavailable locally.
+  The local worker/policy integration test passes. Live Docker service verification
+  remains pending because the Docker daemon is unavailable locally.
 
 ## Status
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -8,7 +9,8 @@ import pytest
 
 from app.alerts.policy_engine import PolicyEngine
 from app.alerts.threshold_resolver import ThresholdResolver
-from app.ml.classifier import MockClassifier
+from app.ml.classifier import MockClassifier, ModelClassifier
+from app.ml.supplied_models import AccidentAudioModel
 from app.workers.model_worker import ModelWorker
 
 
@@ -194,3 +196,58 @@ def test_queued_message_flows_through_worker_and_policy() -> None:
     assert events.event.decision == "alert_created"
     assert len(alerts.created) == 1
     assert logs.documents[-1]["policy"]["decision"] == "alert_created"
+
+
+def test_supplied_checkpoint_flows_through_worker_and_policy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("librosa")
+    model_path = Path(__file__).resolve().parents[3] / "accident_model.pth"
+    sample_path = Path(__file__).resolve().parents[3] / "edge/samples/glass_break.wav"
+    import app.ml.supplied_models as supplied_models
+
+    monkeypatch.setattr(supplied_models, "_model_path", lambda: model_path)
+    classifier = ModelClassifier(AccidentAudioModel())
+    engine, events, alerts, logs = make_engine()
+
+    class Queue:
+        deleted: list[str] = []
+
+        def receive_message(self, **_kwargs: Any) -> dict[str, Any]:
+            return {
+                "Messages": [
+                    {
+                        "Body": json.dumps(
+                            {
+                                "event_id": 9,
+                                "house_id": 2,
+                                "device_id": 4,
+                                "s3_key": "clips/2/glass_break.wav",
+                            }
+                        ),
+                        "ReceiptHandle": "real-model",
+                    }
+                ]
+            }
+
+        def delete_message(self, *, ReceiptHandle: str, **_kwargs: Any) -> None:
+            self.deleted.append(ReceiptHandle)
+
+    class ClipStore:
+        def get_bytes(self, _key: str) -> bytes:
+            return sample_path.read_bytes()
+
+    queue = Queue()
+    worker = ModelWorker(
+        queue=queue,
+        queue_url="queue",
+        clip_store=ClipStore(),
+        classifier=classifier,
+        policy_engine=engine,
+    )
+    assert worker.run_once() == 1
+    assert queue.deleted == ["real-model"]
+    assert events.event.decision == "alert_created"
+    assert len(alerts.created) == 1
+    assert logs.documents[-1]["model"]["name"] == "supplied-model"
