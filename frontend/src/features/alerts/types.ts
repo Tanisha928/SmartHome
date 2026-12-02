@@ -40,7 +40,32 @@ export type AlertDelivery = {
   sent_at: string | null;
 };
 
-export type AlertDetail = Alert & { history: AlertHistory[]; deliveries: AlertDelivery[]; clip_url?: string | null };
+export type TriageVerdict = "likely_real" | "uncertain" | "likely_false";
+export type TriageAction = "call_emergency_services" | "check_now" | "monitor" | "dismiss";
+
+/** AI triage (Claude on Bedrock). Owners receive only status, verdict, urgency, action and owner_message. */
+export type AlertTriage = {
+  status: "running" | "complete" | "failed";
+  verdict?: TriageVerdict;
+  urgency?: "immediate" | "soon" | "routine";
+  recommended_action?: TriageAction;
+  owner_message?: string;
+  updated_at?: string | null;
+  // Admin only:
+  summary?: string;
+  reasons?: string[];
+  tool_calls?: string[];
+  model?: string;
+  elapsed_ms?: number;
+  error?: string;
+};
+
+export type AlertDetail = Alert & {
+  history: AlertHistory[];
+  deliveries: AlertDelivery[];
+  clip_url?: string | null;
+  triage?: AlertTriage | null;
+};
 export type AlertPage = { items: Alert[]; total: number; page: number; page_size: number };
 export type AlertFilters = {
   page?: number;

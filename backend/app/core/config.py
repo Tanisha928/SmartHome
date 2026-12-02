@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     internal_api_key: str = Field(default="dev-internal", alias="INTERNAL_API_KEY")
     cors_origins: str = Field(default="http://localhost:5173", alias="CORS_ORIGINS")
     telemetry_ttl_days: int = Field(default=30, alias="TELEMETRY_TTL_DAYS")
+    # AI triage agent (Claude on Amazon Bedrock). Off by default: it calls a paid model.
+    triage_enabled: bool = Field(default=False, alias="TRIAGE_ENABLED")
+    triage_model: str = Field(default="anthropic.claude-opus-5-5", alias="TRIAGE_MODEL")
+    triage_fallback_model: str = Field(
+        default="anthropic.claude-opus-4-8", alias="TRIAGE_FALLBACK_MODEL"
+    )
+    triage_effort: str = Field(default="low", alias="TRIAGE_EFFORT")
+    triage_region: str | None = Field(default=None, alias="TRIAGE_REGION")
 
     @property
     def refresh_cookie_secure(self) -> bool:

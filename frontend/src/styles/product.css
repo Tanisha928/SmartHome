@@ -226,3 +226,19 @@ tbody tr:hover, .history-table tbody tr:hover { background: #f8faf6; }
 .clip-player { width: 100%; margin-top: 6px; }
 .owner-history-row { cursor: pointer; }
 .owner-history-row:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+
+/* AI triage card (alert detail) */
+.triage-card { border: 1px solid #dbe3f3; background: #f6f8fe; border-radius: 9px; padding: 14px 16px; }
+.detail-panel section.triage-card { margin-top: 1.25rem; }
+.triage-card h3 { margin: 0 0 8px; }
+.triage-card p { margin: 8px 0; font-size: 13.5px; line-height: 1.45; }
+.triage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.triage-head button.small { padding: 4px 10px; font-size: 12px; }
+.triage-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.triage-verdict { border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+.triage-verdict.likely_real { background: #ffe0e2; color: #ad2831; }
+.triage-verdict.uncertain { background: #fff3cd; color: #7a5a00; }
+.triage-verdict.likely_false { background: #dff6eb; color: #17744d; }
+.triage-reasons { margin: 6px 0 8px; padding-left: 18px; font-size: 13px; color: #445; }
+.triage-owner { background: white; border-radius: 7px; padding: 8px 10px; }
+.triage-owner small { display: block; color: var(--muted, #737d77); margin-bottom: 2px; }
