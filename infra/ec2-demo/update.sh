@@ -11,7 +11,10 @@ REF="${REPO_REF:-sakshat/e2e-fixes}"
 
 read -r -d '' SCRIPT <<SH || true
 set -eux  # SSM runs this with /bin/sh (dash): no pipefail
+# SSM Run Command starts without HOME; git and docker buildx need it.
+export HOME=/root
 cd /opt/smarthome
+git config --global --add safe.directory /opt/smarthome
 git fetch --depth 1 origin $REF
 git reset --hard FETCH_HEAD
 docker run --rm -v /opt/smarthome/frontend:/app -w /app node:20-alpine sh -c 'npm ci && npm run build'
@@ -32,7 +35,7 @@ while :; do
     Success) break ;;
     Failed|Cancelled|TimedOut)
       aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
-        --query StandardErrorContent --output text | tail -30
+        --query '{status:StatusDetails,code:ResponseCode,out:StandardOutputContent,err:StandardErrorContent}' --output json
       echo "UPDATE $STATUS"; exit 1 ;;
     *) sleep 10 ;;
   esac
