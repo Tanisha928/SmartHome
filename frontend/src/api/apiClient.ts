@@ -1,4 +1,5 @@
 export type ApiError = { status: number; error: string; message: string; correlationId: string; details?: Record<string, unknown> };
+import { uuid } from "../lib/uuid";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 let accessToken: string | null = null;
@@ -17,7 +18,7 @@ export function socketUrl(path: string, params: Record<string, string | number |
   return url.toString();
 }
 
-function correlationId() { return crypto.randomUUID(); }
+function correlationId() { return uuid(); }
 
 async function refresh(): Promise<string | null> {
   const response = await fetch(`${API_BASE}/api/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-Correlation-Id": correlationId() } });

@@ -35,6 +35,12 @@ Options: `REPO_REF=main` (default `sakshat/e2e-fixes`; the branch must be pushed
 The script prints the URL and the demo passwords, and saves them in `infra/ec2-demo/.state`
 (git-ignored).
 
+## Update to new code
+
+Push the branch, then `infra/ec2-demo/update.sh` (add `REPO_REF=main` after the PR is merged).
+It pulls the code on the instance through SSM Run Command, rebuilds the dashboard and any changed
+images, and runs migrations. No SSH needed.
+
 ## Edge agent against the cloud
 
 Register a device in A4 on the deployed dashboard, then run the agent from your Mac with
