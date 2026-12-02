@@ -99,3 +99,28 @@ def test_db_session_commits_before_response() -> None:
         if re.search(r"Depends\(get_db\b", line) and 'scope="function"' not in line
     ]
     assert offenders == []
+
+
+def test_aws_clients_use_instance_role_without_static_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    # On EC2 no keys are configured: clients must not be handed placeholder "test" keys,
+    # which would override the instance role and fail every S3/SQS/SNS call.
+    monkeypatch.delenv("AWS_ACCESS_KEY_ID", raising=False)
+    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+    get_settings.cache_clear()
+    try:
+        assert get_settings().aws_static_credentials == {}
+    finally:
+        get_settings.cache_clear()
+
+
+def test_aws_clients_use_static_keys_for_localstack(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    get_settings.cache_clear()
+    try:
+        assert get_settings().aws_static_credentials == {
+            "aws_access_key_id": "test",
+            "aws_secret_access_key": "test",
+        }
+    finally:
+        get_settings.cache_clear()

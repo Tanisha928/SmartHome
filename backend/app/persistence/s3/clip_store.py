@@ -20,8 +20,7 @@ def _s3_client(endpoint_url: str | None = None) -> BaseClient:
     settings = get_settings()
     kwargs: dict[str, Any] = {
         "region_name": settings.aws_region,
-        "aws_access_key_id": settings.aws_access_key_id,
-        "aws_secret_access_key": settings.aws_secret_access_key,
+        **settings.aws_static_credentials,
     }
     endpoint = endpoint_url or settings.aws_endpoint_url
     if endpoint:

@@ -55,8 +55,7 @@ class RetentionJob:
     def _s3(self):  # type: ignore[no-untyped-def]
         kwargs: dict[str, Any] = {
             "region_name": self.settings.aws_region,
-            "aws_access_key_id": self.settings.aws_access_key_id,
-            "aws_secret_access_key": self.settings.aws_secret_access_key,
+            **self.settings.aws_static_credentials,
         }
         if self.settings.aws_endpoint_url:
             kwargs["endpoint_url"] = self.settings.aws_endpoint_url
@@ -65,8 +64,7 @@ class RetentionJob:
     def _rds(self):  # type: ignore[no-untyped-def]
         kwargs: dict[str, Any] = {
             "region_name": self.settings.aws_region,
-            "aws_access_key_id": self.settings.aws_access_key_id,
-            "aws_secret_access_key": self.settings.aws_secret_access_key,
+            **self.settings.aws_static_credentials,
         }
         if self.settings.aws_endpoint_url:
             kwargs["endpoint_url"] = self.settings.aws_endpoint_url

@@ -67,8 +67,7 @@ class NotificationDispatcher:
         row = message["notification"]
         client_kwargs: dict[str, Any] = {
             "region_name": settings.aws_region,
-            "aws_access_key_id": settings.aws_access_key_id,
-            "aws_secret_access_key": settings.aws_secret_access_key,
+            **settings.aws_static_credentials,
         }
         if settings.aws_endpoint_url:
             client_kwargs["endpoint_url"] = settings.aws_endpoint_url

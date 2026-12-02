@@ -32,7 +32,7 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
         key=REFRESH_COOKIE,
         value=token,
         httponly=True,
-        secure=settings.env not in ("dev", "test"),
+        secure=settings.refresh_cookie_secure,
         samesite="strict",
         max_age=COOKIE_MAX_AGE,
         path="/api/auth",

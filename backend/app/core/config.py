@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     env: str = Field(default="dev", alias="ENV")
+    # Refresh cookie `Secure` flag. Unset: Secure everywhere except dev/test. Set false only for
+    # a plain-HTTP deployment (browsers drop Secure cookies over HTTP, ending sessions at 30 min).
+    cookie_secure: bool | None = Field(default=None, alias="COOKIE_SECURE")
     database_url: str = Field(
         default="postgresql+psycopg://smart:smart@localhost:5432/smarthome",
         alias="DATABASE_URL",
@@ -21,8 +24,10 @@ class Settings(BaseSettings):
 
     aws_region: str = Field(default="us-west-2", alias="AWS_REGION")
     aws_endpoint_url: str | None = Field(default=None, alias="AWS_ENDPOINT_URL")
-    aws_access_key_id: str = Field(default="test", alias="AWS_ACCESS_KEY_ID")
-    aws_secret_access_key: str = Field(default="test", alias="AWS_SECRET_ACCESS_KEY")
+    # Static keys are for LocalStack only (.env.example sets "test"). Leave them unset on AWS so
+    # boto3 uses the instance role; passing them would override the role and fail every call.
+    aws_access_key_id: str | None = Field(default=None, alias="AWS_ACCESS_KEY_ID")
+    aws_secret_access_key: str | None = Field(default=None, alias="AWS_SECRET_ACCESS_KEY")
     s3_bucket: str = Field(default="smarthome-clips", alias="S3_BUCKET")
     # Host the browser uses for signed clip URLs. Set locally to http://localhost:4566 because
     # the containers reach LocalStack as http://localstack:4566, which a browser cannot resolve.
@@ -57,6 +62,22 @@ class Settings(BaseSettings):
     internal_api_key: str = Field(default="dev-internal", alias="INTERNAL_API_KEY")
     cors_origins: str = Field(default="http://localhost:5173", alias="CORS_ORIGINS")
     telemetry_ttl_days: int = Field(default=30, alias="TELEMETRY_TTL_DAYS")
+
+    @property
+    def refresh_cookie_secure(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.env not in ("dev", "test")
+
+    @property
+    def aws_static_credentials(self) -> dict[str, str]:
+        """boto3 client kwargs for static keys, or {} to use the default chain (instance role)."""
+        if self.aws_access_key_id and self.aws_secret_access_key:
+            return {
+                "aws_access_key_id": self.aws_access_key_id,
+                "aws_secret_access_key": self.aws_secret_access_key,
+            }
+        return {}
 
     @property
     def cors_origin_list(self) -> list[str]:
