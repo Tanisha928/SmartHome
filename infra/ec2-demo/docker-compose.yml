@@ -2,13 +2,13 @@
 # Same services as the local stack, but S3/SQS/SNS are real AWS (instance role, no keys),
 # LocalStack is gone, and nginx serves the built dashboard and proxies /api and /ws on port 80.
 # Run from the repo root on the instance:
-#   docker compose -f infra/ec2-demo/docker-compose.yml up -d --build
+#   docker compose -f infra/ec2-demo/docker-compose.yml build backend && docker compose -f infra/ec2-demo/docker-compose.yml up -d
 name: smarthome
 
+# backend, model-worker and sweepers run the same image. Only backend builds it: three
+# parallel builds of the torch image filled the 38 GB disk. Build backend first, then up.
 x-app: &app
-  build:
-    context: ../../backend
-    dockerfile: Dockerfile
+  image: smarthome-app:latest
   restart: unless-stopped
   env_file:
     - ../../.env.aws
@@ -49,10 +49,14 @@ services:
 
   backend:
     <<: *app
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips="*"
 
   model-worker:
     <<: *app
+    pull_policy: never
     command: python -m app.workers.model_worker
     environment:
       CLASSIFIER: model
@@ -61,6 +65,7 @@ services:
 
   sweepers:
     <<: *app
+    pull_policy: never
     command: python -m app.workers.sweepers
 
   web:

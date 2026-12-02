@@ -18,7 +18,11 @@ git config --global --add safe.directory /opt/smarthome
 git fetch --depth 1 origin $REF
 git reset --hard FETCH_HEAD
 docker run --rm -v /opt/smarthome/frontend:/app -w /app node:20-alpine sh -c 'npm ci && npm run build'
-docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml up -d --build
+# Free old images first: the torch image is several GB and the disk is 38 GB.
+docker image prune -af --filter until=1h
+docker builder prune -af
+docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml build backend
+docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml up -d
 docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml exec -T backend alembic upgrade head
 git log --oneline -1
 SH

@@ -64,7 +64,8 @@ chmod 600 .env.aws
 docker run --rm -v "$APP/frontend:/app" -w /app node:20-alpine sh -c "npm ci && npm run build"
 
 COMPOSE="docker compose --env-file .env.aws -f infra/ec2-demo/docker-compose.yml"
-$COMPOSE up -d --build
+$COMPOSE build backend  # one image shared by backend, model-worker and sweepers
+$COMPOSE up -d
 
 for _ in $(seq 1 120); do curl -sf http://localhost/healthz && break; sleep 5; done
 $COMPOSE exec -T backend alembic upgrade head
