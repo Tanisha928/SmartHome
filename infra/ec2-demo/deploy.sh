@@ -64,9 +64,7 @@ cat > /tmp/$NAME-policy.json <<POLICY
  {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation","s3:GetLifecycleConfiguration","s3:PutLifecycleConfiguration"],"Resource":"arn:aws:s3:::$BUCKET"},
  {"Effect":"Allow","Action":["sqs:SendMessage","sqs:ReceiveMessage","sqs:DeleteMessage","sqs:ChangeMessageVisibility","sqs:GetQueueAttributes","sqs:GetQueueUrl"],"Resource":["$QUEUE_ARN","$DLQ_ARN"]},
  {"Effect":"Allow","Action":["sns:CreateTopic","sns:Subscribe","sns:ListSubscriptionsByTopic"],"Resource":"arn:aws:sns:$REGION:$ACCOUNT:house-*"},
- {"Effect":"Allow","Action":["sns:Publish"],"Resource":"*"},
- {"Effect":"Allow","Action":["bedrock-mantle:CreateInference","bedrock-mantle:Get*","bedrock-mantle:List*"],"Resource":"arn:aws:bedrock-mantle:$REGION:$ACCOUNT:project/*"},
- {"Effect":"Allow","Action":["aws-marketplace:Subscribe","aws-marketplace:ViewSubscriptions"],"Resource":"*","Condition":{"StringEquals":{"aws:CalledViaLast":"bedrock-mantle.amazonaws.com"}}}
+ {"Effect":"Allow","Action":["sns:Publish"],"Resource":"*"}
 ]}
 POLICY
 aws iam put-role-policy --role-name "$ROLE" --policy-name app --policy-document "file:///tmp/$NAME-policy.json"

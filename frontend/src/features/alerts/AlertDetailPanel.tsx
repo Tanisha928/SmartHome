@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { alertsApi } from "./api";
-import { AdminTriageCard, useTriagePolling } from "./TriageCard";
 import type { Alert, AlertDetail, AlertRole, AlertState } from "./types";
 
 type Props = { alert: Alert; role: AlertRole; onClose: () => void; onChanged: () => void };
@@ -12,20 +11,9 @@ export function AlertDetailPanel({ alert, role, onClose, onChanged }: Props) {
   const [message, setMessage] = useState("");
   const [nextState, setNextState] = useState<AlertState>(alert.state === "new" ? "acknowledged" : "resolved");
 
-  const load = useCallback(() => {
+  useEffect(() => {
     alertsApi.detail(alert.alert_id).then(setDetail).catch((error: unknown) => setMessage(String(error)));
   }, [alert.alert_id]);
-  useEffect(load, [load]);
-  useTriagePolling(detail?.triage, load);
-
-  async function rerunTriage() {
-    try {
-      await alertsApi.rerunTriage(alert.alert_id);
-      load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to start triage.");
-    }
-  }
 
   async function updateState() {
     try {
@@ -49,7 +37,6 @@ export function AlertDetailPanel({ alert, role, onClose, onChanged }: Props) {
       {role === "admin" && <div className="confidence-card"><span>Model confidence</span><strong>{alert.confidence === undefined ? "—" : `${Math.round(alert.confidence * 100)}%`}</strong></div>}
       {role === "admin" && <section><h3>Update state</h3><div className="inline-form"><select value={nextState} onChange={(event) => setNextState(event.target.value as AlertState)}><option value="acknowledged">Acknowledge</option><option value="escalated">Escalate</option><option value="resolved">Resolve</option><option value="false_positive">Mark false positive</option></select><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Optional note" /><button className="primary" onClick={updateState}>Save</button></div></section>}
       {detail && <>
-        {role === "admin" && <AdminTriageCard triage={detail.triage} onRerun={() => void rerunTriage()} />}
         <section><h3>Recording</h3>{detail.clip_url ? <audio className="clip-player" controls preload="metadata" src={detail.clip_url} aria-label="Alert recording">Your browser cannot play this recording.</audio> : <p className="muted">Recording unavailable.</p>}</section>
         <section><h3>State history</h3><div className="timeline">{detail.history.map((item) => <div className="timeline-item" key={item.history_id}><span className="timeline-dot" /><div><strong>{item.to_state}</strong><small>{date(item.changed_at)} · user {item.actor_user_id ?? "system"}</small>{item.note && <p>{item.note}</p>}</div></div>)}</div></section>
         <section><h3>Notification delivery</h3><div className="delivery-list">{detail.deliveries.length === 0 ? <p className="muted">No notification attempts recorded.</p> : detail.deliveries.map((delivery) => <div className="delivery-row" key={delivery.notification_id}><div><strong>{delivery.channel.toUpperCase()}</strong><small>{delivery.recipient_label ?? "Unknown recipient"}</small></div><span className={`status ${delivery.status}`}>{delivery.status} · {delivery.attempts} attempt{delivery.attempts === 1 ? "" : "s"}</span></div>)}</div></section>

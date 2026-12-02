@@ -7,7 +7,6 @@ import logging
 import signal
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import boto3
@@ -65,7 +64,6 @@ class ModelWorker:
         commit: Callable[[], None] | None = None,
         rollback: Callable[[], None] | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        on_alert: Callable[[int], None] | None = None,
     ) -> None:
         self.queue = queue
         self.queue_url = queue_url
@@ -76,8 +74,6 @@ class ModelWorker:
         self.commit = commit or (lambda: None)
         self.rollback = rollback or (lambda: None)
         self.sleep = sleep
-        # Called with each new alert id after its commit (AI triage); must not block.
-        self.on_alert = on_alert
         self.running = True
         self._receive_failures = 0
 
@@ -152,13 +148,6 @@ class ModelWorker:
                 # Redelivery is safe: PolicyEngine returns the stored decision for scored events.
                 log.exception("sqs_delete_failed")
             log.info("inference_message_processed", extra={"result": result})
-            alert_id = getattr(result, "alert_id", None)
-            if self.on_alert is not None and alert_id is not None:
-                if getattr(result, "decision", None) == "alert_created":
-                    try:
-                        self.on_alert(int(alert_id))
-                    except Exception:
-                        log.exception("on_alert_failed")
         return len(messages)
 
     def run(self, *, on_cycle: Callable[[], None] | None = None) -> None:
@@ -166,31 +155,6 @@ class ModelWorker:
             self.run_once()
             if on_cycle is not None:
                 on_cycle()
-
-
-def _triage_hook() -> Callable[[int], None] | None:
-    """Run the AI triage agent on a background thread with its own DB session."""
-    if not get_settings().triage_enabled:
-        return None
-    from app.ai.triage_agent import run_and_store
-    from app.persistence.repositories.triage_repo import TriageContextRepository, TriageStore
-
-    pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="triage")
-    store = TriageStore()
-
-    def _job(alert_id: int) -> None:
-        session = SessionLocal()
-        try:
-            run_and_store(alert_id, context=TriageContextRepository(session), store=store)
-        finally:
-            session.close()
-
-    def submit(alert_id: int) -> None:
-        store.save(alert_id, {"status": "running"})
-        pool.submit(_job, alert_id)
-
-    log.info("triage_enabled", extra={"model": get_settings().triage_model})
-    return submit
 
 
 def _build_worker() -> tuple[ModelWorker, Any]:
@@ -243,7 +207,6 @@ def _build_worker() -> tuple[ModelWorker, Any]:
         max_clip_bytes=settings.max_clip_mb * 1024 * 1024,
         commit=db.commit,
         rollback=db.rollback,
-        on_alert=_triage_hook(),
     )
     return worker, db
 
