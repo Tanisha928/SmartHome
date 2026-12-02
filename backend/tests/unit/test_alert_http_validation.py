@@ -126,6 +126,19 @@ def test_scoped_alert_reads_reject_other_house(alert_client: TestClient, path: s
     assert alert_client.get(path).status_code == 403
 
 
+def test_scoped_alert_preference_update_rejects_other_house(alert_client: TestClient) -> None:
+    response = alert_client.put(
+        "/api/notification-prefs?house_id=2",
+        json=[],
+    )
+    assert response.status_code == 403
+
+
+def test_owner_cannot_access_admin_thresholds_or_resend(alert_client: TestClient) -> None:
+    assert alert_client.get("/api/admin/thresholds").status_code == 403
+    assert alert_client.post("/api/alerts/7/resend").status_code == 403
+
+
 def test_state_conflict_is_returned_as_http_409(alert_client: TestClient) -> None:
     response = alert_client.patch(
         "/api/alerts/7/state",

@@ -14,8 +14,8 @@ from app.core.config import get_settings
 
 ACCIDENT_LABELS = {
     0: "glass_break",
-    1: "animal",
-    2: "animal",
+    1: "traffic",
+    2: "car_crash",
 }
 
 
@@ -83,8 +83,8 @@ def _build_accident_model(torch: Any) -> Any:
 class AccidentAudioModel:
     """Load the supplied three-class checkpoint and expose project predictions.
 
-    The checkpoint's non-glass classes are intentionally mapped to ``animal``:
-    they are traffic and car-crash classes, which are outside the alert catalog.
+    Traffic and car-crash outputs retain their training labels so the alert
+    policy ignores these unsupported sounds instead of creating animal alerts.
     """
 
     model_name = "accident-audio-crnn"
