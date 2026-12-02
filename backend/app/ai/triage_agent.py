@@ -165,20 +165,38 @@ class TriageResult:
         }
 
 
-def build_client() -> Any:
-    """Claude on Bedrock (bedrock-mantle), credentials from the default AWS chain.
+def uses_runtime_endpoint(model: str) -> bool:
+    """Inference-profile and dated IDs (us.anthropic.claude-haiku-4-5-20251001-v1:0) are served
+    by bedrock-runtime; bare `anthropic.claude-*` IDs for Claude 4.7+ by bedrock-mantle."""
+    return model.split(".", 1)[0] in {"us", "eu", "apac", "global"} or ":" in model
 
-    The refusal-fallback middleware retries a refused request on a second model, since
-    Bedrock has no server-side `fallbacks`.
+
+def supports_effort(model: str) -> bool:
+    return "haiku-4-5" not in model
+
+
+def build_client() -> Any:
+    """Claude on Bedrock, credentials from the default AWS chain (the instance role).
+
+    With TRIAGE_FALLBACK_MODEL set, the refusal-fallback middleware retries a refused request on
+    that model, since Bedrock has no server-side `fallbacks`.
     """
-    from anthropic import AnthropicBedrockMantle, BetaRefusalFallbackMiddleware
+    from anthropic import AnthropicBedrock, AnthropicBedrockMantle, BetaRefusalFallbackMiddleware
 
     settings = get_settings()
-    return AnthropicBedrockMantle(
+    middleware = (
+        [BetaRefusalFallbackMiddleware([{"model": settings.triage_fallback_model}])]
+        if settings.triage_fallback_model
+        else None
+    )
+    client_cls = (
+        AnthropicBedrock if uses_runtime_endpoint(settings.triage_model) else AnthropicBedrockMantle
+    )
+    return client_cls(
         aws_region=settings.triage_region or settings.aws_region,
         max_retries=2,
         timeout=60.0,
-        middleware=[BetaRefusalFallbackMiddleware([{"model": settings.triage_fallback_model}])],
+        middleware=middleware,
     )
 
 
@@ -232,13 +250,16 @@ class TriageAgent:
         tool_calls: list[str] = []
         nudged = False
         for _ in range(MAX_TURNS):
+            extra: dict[str, Any] = {}
+            if self.effort and supports_effort(self.model):
+                extra["output_config"] = {"effort": self.effort}
             response = self.client.beta.messages.create(
                 model=self.model,
                 max_tokens=8000,
                 system=SYSTEM_PROMPT,
                 tools=TOOLS,
                 messages=messages,
-                output_config={"effort": self.effort},
+                **extra,
             )
             if response.stop_reason == "refusal":
                 raise TriageError("model declined to triage this alert")

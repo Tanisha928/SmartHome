@@ -65,6 +65,8 @@ cat > /tmp/$NAME-policy.json <<POLICY
  {"Effect":"Allow","Action":["sqs:SendMessage","sqs:ReceiveMessage","sqs:DeleteMessage","sqs:ChangeMessageVisibility","sqs:GetQueueAttributes","sqs:GetQueueUrl"],"Resource":["$QUEUE_ARN","$DLQ_ARN"]},
  {"Effect":"Allow","Action":["sns:CreateTopic","sns:Subscribe","sns:ListSubscriptionsByTopic"],"Resource":"arn:aws:sns:$REGION:$ACCOUNT:house-*"},
  {"Effect":"Allow","Action":["sns:Publish"],"Resource":"*"},
+ {"Effect":"Allow","Action":["bedrock:InvokeModel","bedrock:InvokeModelWithResponseStream"],"Resource":["arn:aws:bedrock:*::foundation-model/anthropic.*","arn:aws:bedrock:*:$ACCOUNT:inference-profile/*"]},
+ {"Effect":"Allow","Action":["aws-marketplace:Subscribe","aws-marketplace:ViewSubscriptions"],"Resource":"*","Condition":{"StringEquals":{"aws:CalledViaLast":"bedrock.amazonaws.com"}}},
  {"Effect":"Allow","Action":["bedrock-mantle:CreateInference","bedrock-mantle:Get*","bedrock-mantle:List*"],"Resource":"arn:aws:bedrock-mantle:$REGION:$ACCOUNT:project/*"},
  {"Effect":"Allow","Action":["aws-marketplace:Subscribe","aws-marketplace:ViewSubscriptions"],"Resource":"*","Condition":{"StringEquals":{"aws:CalledViaLast":"bedrock-mantle.amazonaws.com"}}}
 ]}

@@ -6,7 +6,15 @@ from typing import Any
 
 import pytest
 
-from app.ai.triage_agent import TOOLS, TriageAgent, TriageError, run_and_store, serialize_triage
+from app.ai.triage_agent import (
+    TOOLS,
+    TriageAgent,
+    TriageError,
+    run_and_store,
+    serialize_triage,
+    supports_effort,
+    uses_runtime_endpoint,
+)
 from app.workers.model_worker import ModelWorker
 
 VERDICT = {
@@ -247,3 +255,13 @@ def test_worker_survives_triage_hook_failure(monkeypatch: pytest.MonkeyPatch) ->
     )
     assert worker.run_once() == 1
     assert queue.deleted == ["r"]
+
+
+def test_haiku_profile_routes_to_runtime_without_effort() -> None:
+    haiku = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+    assert uses_runtime_endpoint(haiku) and not supports_effort(haiku)
+    assert not uses_runtime_endpoint("anthropic.claude-opus-5-5")
+    assert supports_effort("anthropic.claude-opus-5-5")
+    client = FakeClient([_response(_use("submit_triage", VERDICT, "t1"))])
+    TriageAgent(FakeContext(), client=client, model=haiku, effort="low").run(7)
+    assert "output_config" not in client.requests[0]
