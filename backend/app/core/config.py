@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     triage_enabled: bool = Field(default=False, alias="TRIAGE_ENABLED")
     triage_model: str = Field(default="us.amazon.nova-pro-v1:0", alias="TRIAGE_MODEL")
     triage_region: str | None = Field(default=None, alias="TRIAGE_REGION")
+    # Admin "Trigger glass break" button: pushes a bundled clip through the real ingest path.
+    demo_triggers_enabled: bool = Field(default=False, alias="DEMO_TRIGGERS_ENABLED")
 
     @property
     def refresh_cookie_secure(self) -> bool:

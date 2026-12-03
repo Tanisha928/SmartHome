@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import false, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.deps import Claims
@@ -147,7 +147,13 @@ class AlertRepository(BaseRepository):
         if filters.get("max_confidence") is not None:
             stmt = stmt.where(Alert.confidence <= filters["max_confidence"])
         if filters.get("q") is not None:
-            stmt = stmt.where(Alert.alert_id == filters["q"])
+            # The search box takes an alert ID ("42" or "#42"). Anything else matches nothing
+            # rather than comparing text to the integer column, which Postgres rejects (500).
+            term = str(filters["q"]).strip().lstrip("#")
+            if term.isdigit() and len(term) <= 18:
+                stmt = stmt.where(Alert.alert_id == int(term))
+            else:
+                stmt = stmt.where(false())
         stmt = self.apply_scope(
             stmt, claims, Alert.house_id, action="list_alerts", resource="alerts"
         )

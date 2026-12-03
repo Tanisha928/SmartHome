@@ -112,3 +112,15 @@ export type Threshold = {
   sound_type: string;
   threshold: number;
 };
+
+export type DemoTriggerResult = {
+  event_id: number;
+  house_id: number;
+  room_id: number;
+  device_id: number;
+  sound_type: string;
+  duplicate_window_seconds: number;
+  suppressed_as_duplicate: boolean;
+  duplicate_of_alert_id: number | null;
+  retry_after_seconds: number;
+};

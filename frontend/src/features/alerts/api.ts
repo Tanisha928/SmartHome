@@ -3,6 +3,7 @@ import type {
   AlertFilters,
   AlertPage,
   AlertStats,
+  DemoTriggerResult,
   FalseAlertStat,
   NotificationPreference,
   Threshold,
@@ -44,6 +45,9 @@ export const alertsApi = {
       method: "PUT",
       body: JSON.stringify(items),
     }),
+  demoStatus: () => request<{ enabled: boolean }>("/api/admin/demo"),
+  triggerGlassBreak: (houseId: number) =>
+    request<DemoTriggerResult>("/api/admin/demo/glass-break", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ house_id: houseId }) }),
   thresholds: () => request<{ items: Threshold[] }>("/api/admin/thresholds"),
   saveThreshold: (threshold: Omit<Threshold, "id">) =>
     request<Threshold>("/api/admin/thresholds", { method: "PUT", body: JSON.stringify(threshold) }),
