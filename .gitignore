@@ -48,3 +48,7 @@ infra/terraform/.terraform/
 
 # Demo edge-agent state (scripts/demo_agent.sh)
 edge/.demo/
+
+# EC2 demo deploy state: instance ids and demo passwords
+infra/ec2-demo/.state
+.env.aws

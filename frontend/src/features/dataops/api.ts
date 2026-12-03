@@ -1,11 +1,12 @@
 /** Data ops API helpers — JSON goes through the shared apiClient (auth, refresh, errors). */
 
 import { apiRequest, getAccessToken, refreshAccessToken } from "../../api/apiClient";
+import { uuid } from "../../lib/uuid";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
 async function fetchCsv(path: string, retried = false): Promise<string> {
-  const headers = new Headers({ "X-Correlation-Id": crypto.randomUUID() });
+  const headers = new Headers({ "X-Correlation-Id": uuid() });
   const token = getAccessToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const resp = await fetch(`${API_BASE}${path}`, { headers, credentials: "include" });

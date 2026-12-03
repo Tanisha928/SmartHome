@@ -19,6 +19,12 @@ from app.persistence.repositories.retention_repo import RetentionRepository
 log = get_logger(__name__)
 
 
+def _iso_z(value: datetime) -> str:
+    """ISO-8601 UTC with a single `Z` suffix (aware values would otherwise get `+00:00Z`)."""
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
 class RetentionJob:
     def __init__(self, db: Any) -> None:
         self.db = db
@@ -49,8 +55,7 @@ class RetentionJob:
     def _s3(self):  # type: ignore[no-untyped-def]
         kwargs: dict[str, Any] = {
             "region_name": self.settings.aws_region,
-            "aws_access_key_id": self.settings.aws_access_key_id,
-            "aws_secret_access_key": self.settings.aws_secret_access_key,
+            **self.settings.aws_static_credentials,
         }
         if self.settings.aws_endpoint_url:
             kwargs["endpoint_url"] = self.settings.aws_endpoint_url
@@ -59,8 +64,7 @@ class RetentionJob:
     def _rds(self):  # type: ignore[no-untyped-def]
         kwargs: dict[str, Any] = {
             "region_name": self.settings.aws_region,
-            "aws_access_key_id": self.settings.aws_access_key_id,
-            "aws_secret_access_key": self.settings.aws_secret_access_key,
+            **self.settings.aws_static_credentials,
         }
         if self.settings.aws_endpoint_url:
             kwargs["endpoint_url"] = self.settings.aws_endpoint_url
@@ -98,7 +102,7 @@ class RetentionJob:
                 "kind": r.kind,
                 "status": r.status,
                 "location": r.location,
-                "taken_at": r.taken_at.isoformat() + "Z",
+                "taken_at": _iso_z(r.taken_at),
             }
             for r in rows
         ]

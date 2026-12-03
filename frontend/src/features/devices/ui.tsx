@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DeviceHealth } from "./logic";
+import { copyText } from "../../lib/uuid";
 
 export const colors = {
   online: { bg: "#dcfce7", fg: "#166534" },
@@ -161,7 +162,7 @@ export function ApiKeyModal({
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(apiKey);
+      await copyText(apiKey);
       setCopied(true);
     } catch {
       setCopied(false);

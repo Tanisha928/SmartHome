@@ -8,6 +8,7 @@ import type { Alert, AlertFilters, NotificationPreference, Threshold } from "../
 import type { HouseCreate, Room, Device, DevicePatch } from "../features/devices/types";
 import type { RetentionPolicy } from "../features/dataops/types";
 import type { User, DashboardSettingsInput } from "../api/apiClient";
+import { uuid } from "../lib/uuid";
 
 let user: User = { id: 1, email: "admin@example.com", full_name: "Demo Admin", role: "admin", house_ids: [1] };
 const account = () => String(user.id);
@@ -119,7 +120,7 @@ export const handlers = [
     if (!room) return missing(); if (!body.serial_no?.trim()) return fail("Serial number is required.");
     if (state.devices.some(d => d.serial_no === body.serial_no)) return fail("That serial number is already registered.", 409, "duplicate_serial");
     const device: Device = { ...body, label: body.label ?? null, device_id: nextId(state.devices.map(d => d.device_id)), house_id: room.house_id, status: "enabled", conn_state: "offline", wifi_rssi: null, last_heartbeat: null, config_version: 1 };
-    state.devices.push(device); writeDemoState(state); audit("device.created", body.serial_no, room.house_id); return HttpResponse.json({ ...device, api_key: `dk_demo_${crypto.randomUUID()}` }, { status: 201 });
+    state.devices.push(device); writeDemoState(state); audit("device.created", body.serial_no, room.house_id); return HttpResponse.json({ ...device, api_key: `dk_demo_${uuid()}` }, { status: 201 });
   }),
   http.patch("*/api/devices/:id", async ({ params, request }) => {
     const body = await request.json() as DevicePatch; const state = readDemoState(); const device = state.devices.find(d => d.device_id === Number(params.id)); if (!device) return missing();
@@ -128,7 +129,7 @@ export const handlers = [
     Object.assign(device, body, { config_version: device.config_version + 1 }); writeDemoState(state); audit("device.updated", device.serial_no, device.house_id); return HttpResponse.json(device);
   }),
   http.delete("*/api/devices/:id", ({ params }) => { const state = readDemoState(); state.devices = state.devices.filter(d => d.device_id !== Number(params.id)); writeDemoState(state); return new HttpResponse(null, { status: 204 }); }),
-  http.post("*/api/devices/:id/rotate-key", ({ params }) => { const device = readDemoState().devices.find(d => d.device_id === Number(params.id)); return device ? HttpResponse.json({ ...device, api_key: `dk_demo_${crypto.randomUUID()}` }) : missing(); }),
+  http.post("*/api/devices/:id/rotate-key", ({ params }) => { const device = readDemoState().devices.find(d => d.device_id === Number(params.id)); return device ? HttpResponse.json({ ...device, api_key: `dk_demo_${uuid()}` }) : missing(); }),
   http.post("*/api/auth/device-token", () => HttpResponse.json({ access_token: "device-token", expires_in: 900 })),
   http.post("*/api/devices/:id/heartbeat", ({ params }) => { const state = readDemoState(); const device = state.devices.find(d => d.device_id === Number(params.id)); if (!device) return missing(); device.conn_state = "online"; device.last_heartbeat = new Date().toISOString(); writeDemoState(state); return HttpResponse.json({ ...device, commands: [], config: {} }); }),
   http.post("*/api/devices/:id/command", async ({ request }) => HttpResponse.json({ command_id: Date.now(), ...await request.json() as object, status: "pending" }, { status: 202 })),

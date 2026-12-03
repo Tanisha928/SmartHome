@@ -32,7 +32,7 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
         key=REFRESH_COOKIE,
         value=token,
         httponly=True,
-        secure=settings.env not in ("dev", "test"),
+        secure=settings.refresh_cookie_secure,
         samesite="strict",
         max_age=COOKIE_MAX_AGE,
         path="/api/auth",
@@ -44,7 +44,7 @@ def _clear_refresh_cookie(response: Response) -> None:
 
 
 @router.post("/api/auth/signup", status_code=201)
-def signup(body: SignupRequest, db: Any = Depends(get_db)) -> dict[str, Any]:
+def signup(body: SignupRequest, db: Any = Depends(get_db, scope="function")) -> dict[str, Any]:
     service = AuthService(db)
     user = service.signup(body.email, body.password, body.full_name, body.phone)
     return {"id": user.user_id, "email": user.email, "role": user.role}
@@ -55,7 +55,7 @@ def login(
     body: LoginRequest,
     request: Request,
     response: Response,
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> TokenResponse:
     key = f"{request.client.host if request.client else 'unknown'}:{body.email.lower()}"
     login_limiter.check(key)
@@ -71,7 +71,11 @@ def login(
 
 
 @router.post("/api/auth/refresh", response_model=TokenResponse)
-def refresh(request: Request, response: Response, db: Any = Depends(get_db)) -> TokenResponse:
+def refresh(
+    request: Request,
+    response: Response,
+    db: Any = Depends(get_db, scope="function"),
+) -> TokenResponse:
     token = request.cookies.get(REFRESH_COOKIE)
     if not token:
         raise UnauthorizedError("Missing refresh cookie")
@@ -93,7 +97,10 @@ def logout(response: Response) -> Response:
 
 
 @router.get("/api/users/me")
-def get_me(claims: Claims = Depends(require_user), db: Any = Depends(get_db)) -> dict[str, Any]:
+def get_me(
+    claims: Claims = Depends(require_user),
+    db: Any = Depends(get_db, scope="function"),
+) -> dict[str, Any]:
     user, house_ids = AuthService(db).me(claims)
     return user_payload(user, house_ids)
 
@@ -102,7 +109,7 @@ def get_me(claims: Claims = Depends(require_user), db: Any = Depends(get_db)) ->
 def put_me(
     body: UpdateProfileRequest,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     fields = body.model_dump(exclude_unset=True)
     user, house_ids = AuthService(db).update_me(claims, **fields)
@@ -111,7 +118,7 @@ def put_me(
 
 @router.get("/api/users/me/saved-views")
 def get_saved_views(
-    claims: Claims = Depends(require_user), db: Any = Depends(get_db)
+    claims: Claims = Depends(require_user), db: Any = Depends(get_db, scope="function")
 ) -> dict[str, Any]:
     return {"views": AuthService(db).get_saved_views(claims.user_id)}
 
@@ -120,7 +127,7 @@ def get_saved_views(
 def put_saved_views(
     body: SavedViewsPayload,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     views = AuthService(db).put_saved_views(claims.user_id, body.views)
     return {"views": views}
@@ -128,7 +135,7 @@ def put_saved_views(
 
 @router.get("/api/users/me/dashboard-settings")
 def get_dashboard_settings(
-    claims: Claims = Depends(require_user), db: Any = Depends(get_db)
+    claims: Claims = Depends(require_user), db: Any = Depends(get_db, scope="function")
 ) -> dict[str, Any]:
     return AuthService(db).get_dashboard_settings(claims.user_id)
 
@@ -137,6 +144,6 @@ def get_dashboard_settings(
 def put_dashboard_settings(
     body: DashboardSettingsPayload,
     claims: Claims = Depends(require_user),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return AuthService(db).put_dashboard_settings(claims.user_id, body.model_dump())

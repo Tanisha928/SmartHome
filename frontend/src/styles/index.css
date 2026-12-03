@@ -59,3 +59,4 @@ input, select { width: 100%; border: 1px solid #d3dce9; border-radius: 6px; padd
 @media (max-width: 600px) { .app-nav { align-items: flex-start; flex-wrap: wrap; }.nav-links { order: 3; flex-basis: 100%; }.metric-strip, .live-layout, .settings-grid, .two-col, .category-tiles, .filter-rail { grid-template-columns: 1fr; }.history-toolbar, .owner-alert-card { align-items: stretch; flex-direction: column; } }
 .app-subnav { display: flex; gap: 1.25rem; padding: .5rem 3vw; background: #e8eef7; border-bottom: 1px solid #cbd5e1; flex-wrap: wrap; }
 .app-subnav a { color: #0f1d35; }
+.demo-trigger { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }.demo-trigger-notice { max-width: 420px; margin: 0; font-size: .8rem; }

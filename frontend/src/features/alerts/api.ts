@@ -3,6 +3,7 @@ import type {
   AlertFilters,
   AlertPage,
   AlertStats,
+  DemoTriggerResult,
   FalseAlertStat,
   NotificationPreference,
   Threshold,
@@ -26,6 +27,7 @@ export const alertsApi = {
   list: (filters: AlertFilters = {}) =>
     request<AlertPage>(`/api/alerts${query({ ...filters, page: filters.page ?? 1, page_size: filters.page_size ?? 100 })}`),
   detail: (id: number) => request<AlertDetail>(`/api/alerts/${id}`),
+  rerunTriage: (id: number) => request<{ alert_id: number; status: string }>(`/api/alerts/${id}/triage`, { method: "POST" }),
   transition: (id: number, to_state: string, expected_state: string, note?: string) => {
     const headers = new Headers();
     if (import.meta.env.VITE_DEMO_MODE === "true" && localStorage.getItem("smarthome:demo-conflict") === "true") headers.set("X-Demo-Conflict", "true");
@@ -43,6 +45,9 @@ export const alertsApi = {
       method: "PUT",
       body: JSON.stringify(items),
     }),
+  demoStatus: () => request<{ enabled: boolean }>("/api/admin/demo"),
+  triggerGlassBreak: (houseId: number) =>
+    request<DemoTriggerResult>("/api/admin/demo/glass-break", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ house_id: houseId }) }),
   thresholds: () => request<{ items: Threshold[] }>("/api/admin/thresholds"),
   saveThreshold: (threshold: Omit<Threshold, "id">) =>
     request<Threshold>("/api/admin/thresholds", { method: "PUT", body: JSON.stringify(threshold) }),

@@ -84,7 +84,7 @@ def _health(db: Any) -> dict[str, Any]:
 @router.get("/api/admin/data/health")
 def data_health(
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return _health(db)
 
@@ -97,7 +97,7 @@ def list_events(
     page: int = 1,
     page_size: int = 25,
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     age = timedelta(minutes=age_minutes) if age_minutes is not None else None
     result = EventRepository(db).list_admin(state, house_id, age, page, page_size=page_size)
@@ -121,7 +121,7 @@ def list_events(
 def retry_event(
     event_id: int,
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     repo = EventRepository(db)
     event = repo.get(event_id)
@@ -170,7 +170,7 @@ def audit_log(
     page_size: int = 25,
     export: str | None = Query(default=None),
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> Any:
     result = AuditRepository(db).query(house_id, actor, action, None, page, page_size=page_size)
     items = [
@@ -209,7 +209,7 @@ def audit_log(
 @router.get("/api/admin/retention")
 def get_retention(
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     p = RetentionRepository(db).get()
     return {
@@ -225,7 +225,7 @@ def get_retention(
 def put_retention(
     body: dict[str, Any],
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     p = RetentionRepository(db).put(updated_by=claims.user_id, **body)
     return {
@@ -238,6 +238,6 @@ def put_retention(
 @router.post("/api/admin/retention/run")
 def run_retention_job(
     claims: Claims = Depends(admin_only),
-    db: Any = Depends(get_db),
+    db: Any = Depends(get_db, scope="function"),
 ) -> dict[str, Any]:
     return RetentionJob(db).run()

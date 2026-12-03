@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { alertsApi } from "../features/alerts/api";
 import type { Alert, AlertFilters, AlertState, AlertStats } from "../features/alerts/types";
 import { AlertDetailPanel } from "../features/alerts/AlertDetailPanel";
+import { DemoTriggerButton } from "../features/alerts/DemoTriggerButton";
 import { DataView } from "../components/DataView";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { friendlyLabel } from "../lib/labels";
@@ -156,6 +157,7 @@ export function AdminLive({ houseId: initialHouseId }: { houseId: number }) {
         </div>
         <div className="header-actions">
           {import.meta.env.VITE_DEMO_MODE === "true" && <button className="secondary" onClick={simulateDemoAlert}>Simulate glass break</button>}
+          {import.meta.env.VITE_DEMO_MODE !== "true" && <DemoTriggerButton houseId={houseId} />}
           <button className="secondary" onClick={() => void saveView()}>Save view</button>
           <button className="secondary" onClick={() => void load()}>Refresh</button>
         </div>

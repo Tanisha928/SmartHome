@@ -20,6 +20,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.middleware import CorrelationIdMiddleware
 from app.iot.api import router as iot_router
 from app.persistence.api.admin_data import router as admin_data_router
+from app.persistence.api.demo import router as demo_router
 from app.persistence.api.houses import router as houses_router
 from app.persistence.api.ingest import router as ingest_router
 from app.persistence.events_bus import is_postgres, listen
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(houses_router)
     app.include_router(ingest_router)
     app.include_router(admin_data_router)
+    app.include_router(demo_router)
     app.include_router(iot_router)
     app.include_router(alerts_router)
     app.include_router(alerts_ws_router)

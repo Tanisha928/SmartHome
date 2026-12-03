@@ -59,4 +59,7 @@ def ensure_indexes() -> None:
     else:
         telem.create_index([("ts", ASCENDING)], expireAfterSeconds=ttl_seconds, name=ttl_name)
 
+    get_db()["alert_triage"].create_index(
+        [("alert_id", ASCENDING)], unique=True, name="ix_triage_alert"
+    )
     log.info("mongo_indexes_ensured", ttl_seconds=ttl_seconds)

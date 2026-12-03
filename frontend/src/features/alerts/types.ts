@@ -40,7 +40,32 @@ export type AlertDelivery = {
   sent_at: string | null;
 };
 
-export type AlertDetail = Alert & { history: AlertHistory[]; deliveries: AlertDelivery[] };
+export type TriageVerdict = "likely_real" | "uncertain" | "likely_false";
+export type TriageAction = "call_emergency_services" | "check_now" | "monitor" | "dismiss";
+
+/** AI triage (Amazon Nova Pro on Bedrock). Owners receive only status, verdict, urgency, action and owner_message. */
+export type AlertTriage = {
+  status: "running" | "complete" | "failed";
+  verdict?: TriageVerdict;
+  urgency?: "immediate" | "soon" | "routine";
+  recommended_action?: TriageAction;
+  owner_message?: string;
+  updated_at?: string | null;
+  // Admin only:
+  summary?: string;
+  reasons?: string[];
+  tool_calls?: string[];
+  model?: string;
+  elapsed_ms?: number;
+  error?: string;
+};
+
+export type AlertDetail = Alert & {
+  history: AlertHistory[];
+  deliveries: AlertDelivery[];
+  clip_url?: string | null;
+  triage?: AlertTriage | null;
+};
 export type AlertPage = { items: Alert[]; total: number; page: number; page_size: number };
 export type AlertFilters = {
   page?: number;
@@ -86,4 +111,16 @@ export type Threshold = {
   scope_id: number | null;
   sound_type: string;
   threshold: number;
+};
+
+export type DemoTriggerResult = {
+  event_id: number;
+  house_id: number;
+  room_id: number;
+  device_id: number;
+  sound_type: string;
+  duplicate_window_seconds: number;
+  suppressed_as_duplicate: boolean;
+  duplicate_of_alert_id: number | null;
+  retry_after_seconds: number;
 };
